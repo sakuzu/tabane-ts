@@ -146,4 +146,4 @@ npm run check:documents
 問題の報告のしかたは [CONTRIBUTING.md](CONTRIBUTING.md) と [SECURITY.md](SECURITY.md) にあります
 (英語のみ)。
 
-ライセンスは Apache License 2.0 です ([LICENSE](LICENSE))。
+Copyright 2026 SAKAIDA Atsushi。ライセンスは Apache License 2.0 です ([LICENSE](LICENSE))。

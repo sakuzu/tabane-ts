@@ -147,4 +147,4 @@ npm run check:documents
 
 To report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-Licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
+Copyright 2026 SAKAIDA Atsushi. Licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
