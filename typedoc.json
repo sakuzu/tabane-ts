@@ -1,0 +1,14 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts", "src/columns.ts"],
+  "tsconfig": "tsconfig.build.json",
+  "out": ".site",
+  "name": "@sakuzu/tabane",
+  "readme": "README.md",
+  "projectDocuments": ["docs/usage.md"],
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "includeVersion": true,
+  "treatWarningsAsErrors": true,
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": false }
+}

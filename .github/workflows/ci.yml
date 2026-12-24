@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+    defaults:
+      run:
+        working-directory: tabane-ts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tabane-ts
+      # The test vectors, read from a clone next to this one
+      - uses: actions/checkout@v7
+        with:
+          repository: sakuzu/tabane
+          path: tabane
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: tabane-ts/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:documents
+      - run: npm run check:package

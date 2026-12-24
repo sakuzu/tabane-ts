@@ -1,0 +1,75 @@
+{
+  "name": "@sakuzu/tabane",
+  "version": "1.0.0-draft.0",
+  "description": "The TypeScript implementation of Tabane: rows written as blocks of columns named by the SHA-256 of their content, and their values.",
+  "keywords": [
+    "tabane",
+    "columnar",
+    "columns",
+    "rows",
+    "blocks",
+    "manifest",
+    "content-addressed",
+    "sha-256",
+    "typed-arrays"
+  ],
+  "license": "Apache-2.0",
+  "author": "SAKAIDA Atsushi",
+  "homepage": "https://github.com/sakuzu/tabane-ts#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sakuzu/tabane-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sakuzu/tabane-ts/issues"
+  },
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./columns": {
+      "types": "./dist/columns.d.ts",
+      "import": "./dist/columns.js",
+      "default": "./dist/columns.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "rm -rf dist tsconfig.build.tsbuildinfo && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src scripts && node scripts/spdx.mjs && markdownlint --ignore node_modules \"**/*.md\" && node scripts/check-neutral.mjs",
+    "docs:api": "typedoc",
+    "test": "vitest run",
+    "check:documents": "node scripts/check-documents.mjs",
+    "vectors:write": "TABANE_VECTORS_WRITE=1 vitest run src/vectors.test.ts src/values-vectors.test.ts",
+    "check:package": "publint && rm -rf .pack && mkdir -p .pack && npm pack --ignore-scripts --pack-destination .pack >/dev/null && attw .pack/*.tgz --profile esm-only && node scripts/check-entries.mjs && rm -rf .pack",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "2.5.11",
+    "@types/node": "^24.19.1",
+    "markdownlint-cli": "^0.49.1",
+    "publint": "^0.3.25",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}
