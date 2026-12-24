@@ -1,6 +1,6 @@
 {
   "name": "@sakuzu/tabane",
-  "version": "1.0.0-draft.0",
+  "version": "1.0.0",
   "description": "The TypeScript implementation of Tabane: rows written as blocks of columns named by the SHA-256 of their content, and their values.",
   "keywords": [
     "tabane",
@@ -23,7 +23,6 @@
   "bugs": {
     "url": "https://github.com/sakuzu/tabane-ts/issues"
   },
-  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
