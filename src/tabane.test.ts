@@ -27,6 +27,7 @@ import {
   pageSizesOf,
   readBlock,
   readBlockFile,
+  readBlockFilePages,
   readBlockHead,
   writeBlock,
   writeBlocks,
@@ -34,7 +35,14 @@ import {
 import { ByteSink, ByteSource } from './bytes.js';
 import { decodeCanonicalValue, encodeCanonicalValue } from './canonical-value.js';
 import { decimalAt, fewestDigits } from './decimals.js';
-import { type Compressor, digestOf, listFileParts, packFile, unpackFile } from './file.js';
+import {
+  type Cache,
+  type Compressor,
+  digestOf,
+  listFileParts,
+  packFile,
+  unpackFile,
+} from './file.js';
 import {
   base32Of,
   formatId,
@@ -921,6 +929,62 @@ describe('a file', () => {
     // A file whose parts are not those of the pages holds no cache
     const cut = packFile(block.content, { partEnds: [10, 20], caches: cache(1, 'a') });
     expect(() => readBlockFile(cut)).toThrow(/not one page/);
+  });
+
+  it('reads its pages one at a time, and gives its caches after the last', () => {
+    const block = write(rings(2100));
+    const caches = [
+      { part: 1, name: 'a', content: Uint8Array.of(9) },
+      { part: 3, name: 'b', content: Uint8Array.of(8, 7) },
+    ];
+    const read = (reading: Generator<Page, Cache[], void>) => {
+      const pages: Page[] = [];
+      for (;;) {
+        const step = reading.next();
+        if (step.done) return { pages, caches: step.value };
+        pages.push(step.value);
+      }
+    };
+    const whole = packFile(block.content, { compressor: zstd });
+    for (const file of [packBlock(block, { compressor: zstd, caches }), whole]) {
+      expect(read(readBlockFilePages(file, { compressor: zstd }))).toEqual(
+        readBlockFile(file, { compressor: zstd }),
+      );
+    }
+    // Each part is decompressed as its page is asked for
+    let count = 0;
+    const counting = {
+      ...zstd,
+      decompress: (stored: Uint8Array, bytes: number) => {
+        count++;
+        return zstd.decompress(stored, bytes);
+      },
+    };
+    const reading = readBlockFilePages(packBlock(block, { compressor: zstd }), {
+      compressor: counting,
+    });
+    const before = count;
+    for (let page = 1; page <= 3; page++) {
+      expect(reading.next().done).toBe(false);
+      // The head of so few pages is stored: only the pages are frames
+      expect(count - before).toBe(page);
+    }
+    expect(reading.next()).toEqual({ done: true, value: [] });
+  });
+
+  it('refuses the rows of a parent that do not follow each other after its last page', () => {
+    const a = writeBlock({ parent: 'a', stem: 'V', columns: COLUMNS, rows: rings(2) });
+    const b = writeBlock({ parent: 'b', stem: 'V', columns: COLUMNS, rows: rings(2, 1, 3) });
+    const pageOf = ({ content }: { content: Uint8Array }) => {
+      const [{ start, end }] = readBlockHead(content).pages;
+      return content.slice(start, end);
+    };
+    const block = blockFromPages([pageOf(a), pageOf(b), pageOf(a)], [2, 2, 2]);
+    // Each page alone is one a writer writes: only together are they not a block
+    const reading = readBlockFilePages(packBlock(block));
+    for (let k = 0; k < 3; k++) expect(reading.next().done).toBe(false);
+    expect(() => reading.next()).toThrow(/do not follow each other/);
+    expect(() => readBlockFile(packBlock(block))).toThrow(/do not follow each other/);
   });
 
   it('refuses bytes a writer never writes', () => {

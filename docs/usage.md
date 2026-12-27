@@ -189,8 +189,11 @@ console.log(readRows(page)[0]);
 ```
 
 `readBlockFile` does the same from a file in one call, and also returns its caches (see
-[Keep what you made from the rows](#keep-what-you-made-from-the-rows)). Rows that hold the same value
-share one object, so do not change what `readRows` returns: make a new object, as below.
+[Keep what you made from the rows](#keep-what-you-made-from-the-rows)). `readBlockFilePages` is a
+generator that reads one page at each step, so that a program on the main thread can let the screen
+draw between two pages. Take the pages as a block only once it is done: it checks what they are
+together after the last one. Rows that hold the same value share one object, so do not change what
+`readRows` returns: make a new object, as below.
 
 ## Change rows and fetch only what changed
 

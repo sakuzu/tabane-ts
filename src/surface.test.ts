@@ -53,6 +53,7 @@ const MAIN = {
     'parseValueJSON',
     'readBlock',
     'readBlockFile',
+    'readBlockFilePages',
     'readBlockHead',
     'readFileCache',
     'readFilePart',

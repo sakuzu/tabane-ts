@@ -336,22 +336,28 @@ export function readBlockHead(content: Uint8Array): BlockHead {
   return { pages, rows };
 }
 
+/** The pages of the content of a block, each read as it is asked for */
+function* pagesOfContent(content: Uint8Array): Generator<Page, void, void> {
+  const layout = readBlockHead(content);
+  const pages: Page[] = [];
+  for (const g of layout.pages) {
+    const page = readPage(content, g.start, g.end);
+    if (page.length !== g.rows) {
+      throw formatError('a page of other rows than the head says');
+    }
+    pages.push(page);
+    yield page;
+  }
+  parentsOfPages(pages);
+}
+
 /**
  * Reads the pages of the content of a block
  *
  * @throws `TabaneError` with the code `unsupportedFormat` when the bytes are not a block
  */
 export function readBlock(content: Uint8Array): Page[] {
-  const layout = readBlockHead(content);
-  const pages = layout.pages.map((g) => {
-    const page = readPage(content, g.start, g.end);
-    if (page.length !== g.rows) {
-      throw formatError('a page of other rows than the head says');
-    }
-    return page;
-  });
-  parentsOfPages(pages);
-  return pages;
+  return [...pagesOfContent(content)];
 }
 
 /**
@@ -385,24 +391,25 @@ function headOfPart(bytes: Uint8Array): { rows: number; length: number }[] | nul
 }
 
 /**
- * Reads the pages of a file of a block, a part at a time when its parts are those of its
- * pages (as the writer cuts them), else from its whole content, and the caches of the
- * user of the format that follow them (whose bytes it does not read)
+ * Reads the pages of a file of a block one at a time, each as it is asked for, and returns its
+ * caches (whose bytes it does not read) once every page was read: a reader on a thread that does
+ * something else too stops between two pages. Each step decompresses and reads one page when the
+ * parts of the file are those of its pages (as the writer cuts them); otherwise the first step
+ * decompresses the whole content.
  *
- * @throws `TabaneError` with the code `unsupportedFormat` when the bytes are not a block, say more
- *   content than the options allow, or have a cache after a part that is not one page
+ * What the pages are together is checked after the last one: keep the pages apart, and take them as
+ * a block only once the generator is done
+ *
+ * @throws `TabaneError` with the code `unsupportedFormat`, as the pages are asked for, when the bytes
+ *   are not a block, say more content than the options allow, or have a cache after a part that is
+ *   not one page
  */
-export function readBlockFile(file: Uint8Array, options: ReadFileOptions = {}): BlockFile {
+export function* readBlockFilePages(
+  file: Uint8Array,
+  options: ReadFileOptions = {},
+): Generator<Page, Cache[], void> {
   const { compressor } = options;
   const parts = filePartsWithin(file, options);
-  const caches = (): Cache[] =>
-    parts.flatMap((p, k) =>
-      p.caches.map((c) => ({
-        part: k,
-        name: c.name,
-        content: readFileCache(c, { compressor }),
-      })),
-    );
   if (parts.length >= 2) {
     const heads = headOfPart(readFilePart(parts[0], { compressor }));
     if (
@@ -410,21 +417,48 @@ export function readBlockFile(file: Uint8Array, options: ReadFileOptions = {}): 
       heads.length === parts.length - 1 &&
       heads.every((h, k) => parts[k + 1].contentBytes === h.length)
     ) {
-      const pages = heads.map((h, k) => {
-        const bytes = readFilePart(parts[k + 1], { compressor });
-        const page = readPage(bytes);
+      const pages: Page[] = [];
+      for (const [k, h] of heads.entries()) {
+        const page = readPage(readFilePart(parts[k + 1], { compressor }));
         if (page.length !== h.rows) {
           throw formatError('a page of other rows than the head says');
         }
-        return page;
-      });
+        pages.push(page);
+        yield page;
+      }
       parentsOfPages(pages);
-      return { pages, caches: caches() };
+      return parts.flatMap((p, k) =>
+        p.caches.map((c) => ({
+          part: k,
+          name: c.name,
+          content: readFileCache(c, { compressor }),
+        })),
+      );
     }
   }
   if (parts.some((p) => p.caches.length > 0))
     throw formatError('a cache after a part that is not one page');
-  return { pages: readBlock(unpackFile(file, options)), caches: [] };
+  yield* pagesOfContent(unpackFile(file, options));
+  return [];
+}
+
+/**
+ * Reads the pages of a file of a block, a part at a time when its parts are those of its
+ * pages (as the writer cuts them), else from its whole content, and the caches of the
+ * user of the format that follow them (whose bytes it does not read)
+ *
+ * @see readBlockFilePages
+ * @throws `TabaneError` with the code `unsupportedFormat` when the bytes are not a block, say more
+ *   content than the options allow, or have a cache after a part that is not one page
+ */
+export function readBlockFile(file: Uint8Array, options: ReadFileOptions = {}): BlockFile {
+  const reading = readBlockFilePages(file, options);
+  const pages: Page[] = [];
+  for (;;) {
+    const step = reading.next();
+    if (step.done) return { pages, caches: step.value };
+    pages.push(step.value);
+  }
 }
 
 /**

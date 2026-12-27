@@ -1,6 +1,6 @@
 {
   "name": "@sakuzu/tabane",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The TypeScript implementation of Tabane: rows written as blocks of columns named by the SHA-256 of their content, and their values.",
   "keywords": [
     "tabane",

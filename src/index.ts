@@ -84,6 +84,7 @@ export {
   packBlock,
   readBlock,
   readBlockFile,
+  readBlockFilePages,
   readBlockHead,
   writeBlock,
   writeBlocks,
