@@ -5,7 +5,7 @@ All notable changes to `@sakuzu/tabane` are recorded here. This file follows
 apart from the versions of the format of Tabane it implements, and each version published is
 tagged `vX.Y.Z`.
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-30
 
 It implements Tabane 1.0.0, as 1.0.0 does. It adds:
 
